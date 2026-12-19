@@ -318,8 +318,8 @@ body{background-image:radial-gradient(620px 320px at 85% -60px,rgba(255,255,255,
 .sp-av.grad{background:linear-gradient(#0d0e10,#0d0e10) padding-box,linear-gradient(135deg,var(--ac),var(--pa),var(--ac)) border-box}
 .sp-av.dbl{box-shadow:0 0 0 3px #0a0a0c,0 0 0 calc(3px + var(--aw)) var(--ac);margin:6px}
 .sp-av.glow{box-shadow:0 0 calc(18px*var(--gl)) var(--ac),inset 0 0 calc(8px*var(--gl)) color-mix(in srgb,var(--ac) 40%,transparent)}
-.av-m{position:absolute;right:-14px;bottom:-14px;width:50px;height:50px;display:grid;place-items:center}
-.av-m .mi{width:40px;height:40px}
+.av-m{position:absolute;right:-20px;bottom:-20px;width:64px;height:64px;display:grid;place-items:center}
+.av-m .mi{width:64px;height:64px}
 .etabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .etabs .chip{flex:none}
 .swt{display:flex;gap:8px;flex-wrap:wrap}
@@ -354,6 +354,9 @@ body{background-image:radial-gradient(620px 320px at 85% -60px,rgba(255,255,255,
 <div id="boot" class="welcome"><div class="box"><h1>LIFE <i>RANK</i></h1><div class="spin" role="status" aria-label="Загрузка"></div><p class="tag">Загружаем твой прогресс…</p></div></div>
 <div id="modal" class="modal" hidden></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function(){
 'use strict';
@@ -469,9 +472,33 @@ function subscribe(){
   pull().then(function(n){if(!n)return;S=n;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}dirty=false;syncState='synced';render();toast('Данные обновлены','Прогресс загружен с другого устройства');}).catch(function(){});
  },function(){syncState='error';updSync();});
 }
+/* ---------- email auth (Firebase) ---------- */
+var FBC={apiKey:'AIzaSyCqMdKm4ytplvZxZIvVcGb9upaKbTSI12g',authDomain:'life-rpg-f4a48.firebaseapp.com',projectId:'life-rpg-f4a48',appId:'1:281017731197:web:e58c614c15ea8af4528914'}; /* вставь сюда настройки своего проекта Firebase */
+var fbAuth=null,fbUser=null;
+var fbOn=function(){return !!(FBC.apiKey&&window.firebase);};
+var AERR={'auth/invalid-email':'Некорректная почта','auth/user-not-found':'Аккаунт не найден','auth/wrong-password':'Неверный пароль','auth/invalid-credential':'Неверная почта или пароль','auth/email-already-in-use':'Эта почта уже зарегистрирована','auth/weak-password':'Пароль слишком короткий (минимум 6 символов)','auth/too-many-requests':'Слишком много попыток, подожди немного','auth/network-request-failed':'Нет соединения с интернетом'};
+function showAuth(){
+ var b=$('#boot');if(b)b.hidden=true;
+ var el=document.getElementById('auth');if(!el){el=document.createElement('div');el.id='auth';el.className='welcome';document.body.appendChild(el);}
+ el.hidden=false;
+ el.innerHTML='<div class="box"><h1>LIFE <i>RPG</i></h1><p class="tag">Войди по почте, чтобы прогресс хранился в облаке и был на всех устройствах.</p><form id="aform"><label>Почта<input id="aem" type="email" required autocomplete="email"></label><label>Пароль<input id="apw" type="password" minlength="6" required autocomplete="current-password"></label><p class="err" id="aerr" role="alert"></p><button class="btn" type="submit">Войти</button><button class="btn ghost" type="button" id="areg">Создать аккаунт</button><button class="btn ghost" type="button" id="afor">Забыл пароль</button></form><button class="btn ghost" type="button" id="agst">Продолжить без аккаунта</button></div>';
+ var err=function(e){$('#aerr').textContent=AERR[e&&e.code]||'Не получилось. Попробуй ещё раз';};
+ var done=function(){location.reload();};
+ var cred=function(){return [$('#aem').value.trim(),$('#apw').value];};
+ $('#aform').addEventListener('submit',function(ev){ev.preventDefault();var c=cred();fbAuth.signInWithEmailAndPassword(c[0],c[1]).then(done).catch(err);});
+ $('#areg').addEventListener('click',function(){var c=cred();if(!c[0]||c[1].length<6){$('#aerr').textContent='Введи почту и пароль от 6 символов';return;}fbAuth.createUserWithEmailAndPassword(c[0],c[1]).then(done).catch(err);});
+ $('#afor').addEventListener('click',function(){var m=$('#aem').value.trim();if(!m){$('#aerr').textContent='Сначала введи почту';return;}fbAuth.sendPasswordResetEmail(m).then(function(){$('#aerr').style.color='var(--fg)';$('#aerr').textContent='Письмо для сброса пароля отправлено';}).catch(err);});
+ $('#agst').addEventListener('click',function(){try{localStorage.setItem('liferpg.guest','1');}catch(e){}done();});
+}
+function acctCard(){if(!fbOn())return '';return '<section class="card"><div class="sec-h"><h2>Аккаунт</h2></div>'+(fbUser?'<p class="muted" style="margin-bottom:12px">'+esc(fbUser.email||'')+'</p><button class="btn ghost" data-a="logout">Выйти</button>':'<p class="muted" style="margin-bottom:12px">Сейчас данные хранятся только на этом устройстве.</p><button class="btn" data-a="login">Войти или создать аккаунт</button>')+'</section>';}
 async function boot(){
  var user=null,db=null;
  try{if(window.claude&&claude.use){user=await tmo(claude.use('user'),8000);db=await tmo(claude.use('db'),8000);}}catch(e){}
+ if(!db&&window.firebase&&FBC.apiKey){
+  try{firebase.initializeApp(FBC);fbAuth=firebase.auth();fbUser=await tmo(new Promise(function(res){var u=fbAuth.onAuthStateChanged(function(x){u();res(x);});}),8000);}catch(e){}
+  if(fbUser){user={id:function(){return fbUser.uid;}};db=firebase.firestore();}
+  else if(fbAuth){var g=null;try{g=localStorage.getItem('liferpg.guest');}catch(e){}if(!g){showAuth();return;}}
+ }
  var id=null;try{id=user?await tmo(user.id(),5000):null;}catch(e){}
  KEY='liferpg.v1'+(id?'.'+id:'');
  loadLocal();
@@ -836,7 +863,7 @@ function profileView(){
  right+='<div class="rows">'+row('Задания',S.totalQuests,'quests')+row('Привычки',S.habits.length,'habits')+row('Достижения',got.length,'achievements')+row('Цели',S.goals.length,'profile')+row('Приёмы пищи',mealCount(),'nutrition')+row('Серия, дней',streak(),'stats')+row('XP за неделю',weekXp(),'stats')+'</div></section>';
 
  return '<section class="sp'+(P.snow?' snow':'')+'" style="background:'+bgCss()+';'+sty(P)+'">'+
- '<div class="sp-head"><div class="sp-avw"><div class="sp-av '+P.avStyle+'">'+av+'</div><div class="av-m">'+medalImg(rankIdx(S.xp),40)+'</div></div><div class="sp-id grow"><h2>'+esc(S.name)+'<i class="dot" title="В сети"></i></h2>'+(P.tagline?'<p class="tg">'+esc(P.tagline)+'</p>':'')+'<p class="dim rkt">'+rankFor(l)+'</p></div>'+
+ '<div class="sp-head"><div class="sp-avw"><div class="sp-av '+P.avStyle+'">'+av+'</div><div class="av-m">'+medalImg(rankIdx(S.xp),64)+'</div></div><div class="sp-id grow"><h2>'+esc(S.name)+'<i class="dot" title="В сети"></i></h2>'+(P.tagline?'<p class="tg">'+esc(P.tagline)+'</p>':'')+'<p class="dim rkt">'+rankFor(l)+'</p></div>'+
  '<div class="lvbox"><div class="row between"><span>Level</span><b>'+l+'</b></div><div class="lvrank">'+medalImg(rankIdx(S.xp),34)+'<div><b>'+rankFor(l)+'</b><span class="dim num">'+S.xp+' XP</span></div></div><button class="btn sm ghost" data-a="pedit">'+(editing?'Отмена':'Редактировать профиль')+'</button></div></div>'+
  (shw?'<div style="margin-bottom:14px">'+shw+'</div>':'')+medalHero()+'<div class="sp-body"><div class="sp-l">'+left+'</div><aside class="sp-r">'+right+'</aside></div></section>';
 }
@@ -860,7 +887,7 @@ function editorHtml(){
 }
 
 function vProfile(){
- return '<div class="stack">'+(editing?editorHtml():'')+'<div id="spv">'+profileView()+'</div>'+
+ return '<div class="stack">'+(editing?editorHtml():'')+'<div id="spv">'+profileView()+'</div>'+acctCard()+
  '<section class="card"><div class="sec-h"><h2>Данные</h2></div><p class="muted" style="margin-bottom:12px">'+(cloud?'Прогресс и оформление профиля сохраняются в облаке и привязаны к твоему аккаунту claude.ai. Открой страницу под этим аккаунтом на другом устройстве, и всё восстановится.':(storageOk?'Облако сейчас недоступно, прогресс хранится в браузере этого устройства.':'Браузер не даёт сохранять данные: прогресс пропадёт после закрытия страницы.'))+'</p><button class="btn danger" data-a="reset">Сбросить весь прогресс</button></section></div>';
 }
 function preview(){var el=$('#spv');if(el)el.innerHTML=profileView();}
@@ -910,7 +937,7 @@ function render(){
  $('#topinfo').innerHTML='<div class="row" style="gap:6px;justify-content:flex-end"><span class="pill" id="sync"></span><span class="pill">LV <b>'+lvl()+'</b> · '+S.xp+' XP</span></div>';updSync();
  $('#view').innerHTML=VIEWS[route]();
 }
-function go(){var h=location.hash.replace('#','');route=ROUTES.indexOf(h)>=0?h:'home';var v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');render();window.scrollTo(0,0);}
+function go(){var h=location.hash.replace('#','');route=ROUTES.indexOf(h)>=0?h:'profile';var v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');render();window.scrollTo(0,0);}
 
 /* ---------- forms ---------- */
 function questForm(q){
@@ -942,6 +969,8 @@ var A={
  'rank-pick':function(i){showRanks(+i);},
  'sync-retry':function(){dirty=true;syncState='saving';updSync();doPush();},
  'pedit':function(){if(editing){A.pcancel();return;}snap=JSON.stringify([prof(),S.name]);etab='bg';editing=true;render();},
+ 'logout':function(){if(fbAuth)fbAuth.signOut().then(function(){try{localStorage.removeItem('liferpg.guest');}catch(e){}location.reload();});},
+ 'login':function(){try{localStorage.removeItem('liferpg.guest');}catch(e){}location.reload();},
  'ptab':function(k){etab=k;render();},
  'psave':function(){editing=false;save();render();toast('Профиль сохранён','Оформление применено');},
  'pcancel':function(){if(snap){var o=JSON.parse(snap);S.profile=o[0];S.name=o[1];}editing=false;render();},
