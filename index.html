@@ -318,7 +318,7 @@ body{background-image:radial-gradient(620px 320px at 85% -60px,rgba(255,255,255,
 .sp-av.grad{background:linear-gradient(#0d0e10,#0d0e10) padding-box,linear-gradient(135deg,var(--ac),var(--pa),var(--ac)) border-box}
 .sp-av.dbl{box-shadow:0 0 0 3px #0a0a0c,0 0 0 calc(3px + var(--aw)) var(--ac);margin:6px}
 .sp-av.glow{box-shadow:0 0 calc(18px*var(--gl)) var(--ac),inset 0 0 calc(8px*var(--gl)) color-mix(in srgb,var(--ac) 40%,transparent)}
-.av-m{position:absolute;right:-14px;bottom:-14px;width:50px;height:50px;border-radius:14px;background:#0b0b0d;border:2px solid var(--ac);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.6)}
+.av-m{position:absolute;right:-14px;bottom:-14px;width:50px;height:50px;display:grid;place-items:center}
 .av-m .mi{width:40px;height:40px}
 .etabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .etabs .chip{flex:none}
@@ -815,10 +815,10 @@ function profileView(){
  var hab=S.habits.filter(function(h){return h.id===P.favHabit;})[0]||S.habits[0];
  var mx=Math.max(50,Math.ceil(Math.max.apply(null,STATS.map(function(s){return S.stats[s[0]];}))/10)*10);
  var row=function(label,val,href){return '<a class="cnt" href="#'+href+'"><span>'+label+'</span><b>'+val+'</b></a>';};
- var show=P.show,left='',right='';
+ var show=P.show,left='',right='',shw='';
 
  if(show.showcase){
-  left+='<section class="pn"><div class="shw">'+(P.showcaseImg?'<img src="'+P.showcaseImg+'" alt="Витрина">':'<div class="shw-empty">Витрина пуста. Добавь картинку в настройках профиля.</div>')+'</div>'+(P.showcaseText?'<p class="shw-t">'+esc(P.showcaseText)+'</p>':'')+'</section>';
+  shw+='<section class="pn"><div class="shw">'+(P.showcaseImg?'<img src="'+P.showcaseImg+'" alt="Витрина">':'<div class="shw-empty">Витрина пуста. Добавь картинку в настройках профиля.</div>')+'</div>'+(P.showcaseText?'<p class="shw-t">'+esc(P.showcaseText)+'</p>':'')+'</section>';
  }
  if(show.fav&&hab){
   var c30=0;for(var i=0;i<30;i++)if(hab.log[addDays(t,-i)])c30++;
@@ -838,7 +838,7 @@ function profileView(){
  return '<section class="sp'+(P.snow?' snow':'')+'" style="background:'+bgCss()+';'+sty(P)+'">'+
  '<div class="sp-head"><div class="sp-avw"><div class="sp-av '+P.avStyle+'">'+av+'</div><div class="av-m">'+medalImg(rankIdx(S.xp),40)+'</div></div><div class="sp-id grow"><h2>'+esc(S.name)+'<i class="dot" title="В сети"></i></h2>'+(P.tagline?'<p class="tg">'+esc(P.tagline)+'</p>':'')+'<p class="dim rkt">'+rankFor(l)+'</p></div>'+
  '<div class="lvbox"><div class="row between"><span>Level</span><b>'+l+'</b></div><div class="lvrank">'+medalImg(rankIdx(S.xp),34)+'<div><b>'+rankFor(l)+'</b><span class="dim num">'+S.xp+' XP</span></div></div><button class="btn sm ghost" data-a="pedit">'+(editing?'Отмена':'Редактировать профиль')+'</button></div></div>'+
- medalHero()+'<div class="sp-body"><div class="sp-l">'+left+'</div><aside class="sp-r">'+right+'</aside></div></section>';
+ (shw?'<div style="margin-bottom:14px">'+shw+'</div>':'')+medalHero()+'<div class="sp-body"><div class="sp-l">'+left+'</div><aside class="sp-r">'+right+'</aside></div></section>';
 }
 
 var ETABS=[['bg','Фон'],['av','Аватар'],['fr','Рамка'],['cl','Цвета'],['cd','Карточки'],['fx','Эффекты']],etab='bg',snap=null;
