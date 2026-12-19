@@ -320,6 +320,8 @@ body{background-image:radial-gradient(620px 320px at 85% -60px,rgba(255,255,255,
 .sp-av.glow{box-shadow:0 0 calc(18px*var(--gl)) var(--ac),inset 0 0 calc(8px*var(--gl)) color-mix(in srgb,var(--ac) 40%,transparent)}
 .av-m{position:absolute;right:-20px;bottom:-20px;width:64px;height:64px;display:grid;place-items:center}
 .av-m .mi{width:64px;height:64px}
+.logo{display:block;width:min(240px,64vw);height:auto;margin:0 auto;filter:drop-shadow(0 0 26px rgba(255,255,255,.22))}
+.logo.sm{width:104px}
 .etabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .etabs .chip{flex:none}
 .swt{display:flex;gap:8px;flex-wrap:wrap}
@@ -329,7 +331,7 @@ body{background-image:radial-gradient(620px 320px at 85% -60px,rgba(255,255,255,
 <body>
 <div id="welcome" class="welcome" hidden>
  <div class="box">
-  <h1>LIFE <i>RPG</i></h1>
+  <img class="logo sm" src="icons/logo.png" alt=""><h1>LIFE <i>RPG</i></h1>
   <p class="tag">Ты главный герой. Реальные дела дают опыт, уровни и достижения.</p>
   <form id="wform">
    <label for="wname">Как зовут твоего персонажа?
@@ -351,7 +353,7 @@ body{background-image:radial-gradient(620px 320px at 85% -60px,rgba(255,255,255,
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="lvl" class="lvl" hidden></div>
 <div id="rk" class="rk" hidden></div>
-<div id="boot" class="welcome"><div class="box"><h1>LIFE <i>RANK</i></h1><div class="spin" role="status" aria-label="Загрузка"></div><p class="tag">Загружаем твой прогресс…</p></div></div>
+<div id="boot" class="welcome"><div class="box"><img class="logo" src="icons/logo.png" alt="Life RPG"><div class="spin" role="status" aria-label="Загрузка"></div><p class="tag">Загружаем твой прогресс…</p></div></div>
 <div id="modal" class="modal" hidden></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -476,13 +478,13 @@ function subscribe(){
 var FBC={apiKey:'AIzaSyCqMdKm4ytplvZxZIvVcGb9upaKbTSI12g',authDomain:'life-rpg-f4a48.firebaseapp.com',projectId:'life-rpg-f4a48',appId:'1:281017731197:web:e58c614c15ea8af4528914'}; /* вставь сюда настройки своего проекта Firebase */
 var fbAuth=null,fbUser=null;
 var fbOn=function(){return !!(FBC.apiKey&&window.firebase);};
-var AERR={'auth/invalid-email':'Некорректная почта','auth/user-not-found':'Аккаунт не найден','auth/wrong-password':'Неверный пароль','auth/invalid-credential':'Неверная почта или пароль','auth/email-already-in-use':'Эта почта уже зарегистрирована','auth/weak-password':'Пароль слишком короткий (минимум 6 символов)','auth/too-many-requests':'Слишком много попыток, подожди немного','auth/network-request-failed':'Нет соединения с интернетом'};
+var AERR={'auth/invalid-email':'Некорректная почта','auth/user-not-found':'Аккаунт не найден','auth/wrong-password':'Неверный пароль','auth/invalid-credential':'Неверная почта или пароль','auth/email-already-in-use':'Эта почта уже зарегистрирована','auth/weak-password':'Пароль слишком короткий (минимум 6 символов)','auth/too-many-requests':'Слишком много попыток, подожди немного','auth/network-request-failed':'Нет соединения с интернетом','auth/operation-not-allowed':'В Firebase не включён вход по почте (Authentication → Sign-in method → Email/Password)','auth/unauthorized-domain':'Домен сайта не добавлен в Authorized domains в Firebase','auth/invalid-api-key':'Неверный apiKey в index.html','auth/api-key-not-valid.-please-pass-a-valid-api-key.':'Неверный apiKey в index.html','auth/configuration-not-found':'В Firebase не включён раздел Authentication'};
 function showAuth(){
  var b=$('#boot');if(b)b.hidden=true;
  var el=document.getElementById('auth');if(!el){el=document.createElement('div');el.id='auth';el.className='welcome';document.body.appendChild(el);}
  el.hidden=false;
- el.innerHTML='<div class="box"><h1>LIFE <i>RPG</i></h1><p class="tag">Войди по почте, чтобы прогресс хранился в облаке и был на всех устройствах.</p><form id="aform"><label>Почта<input id="aem" type="email" required autocomplete="email"></label><label>Пароль<input id="apw" type="password" minlength="6" required autocomplete="current-password"></label><p class="err" id="aerr" role="alert"></p><button class="btn" type="submit">Войти</button><button class="btn ghost" type="button" id="areg">Создать аккаунт</button><button class="btn ghost" type="button" id="afor">Забыл пароль</button></form><button class="btn ghost" type="button" id="agst">Продолжить без аккаунта</button></div>';
- var err=function(e){$('#aerr').textContent=AERR[e&&e.code]||'Не получилось. Попробуй ещё раз';};
+ el.innerHTML='<div class="box"><img class="logo sm" src="icons/logo.png" alt=""><h1>LIFE <i>RPG</i></h1><p class="tag">Войди по почте, чтобы прогресс хранился в облаке и был на всех устройствах.</p><form id="aform"><label>Почта<input id="aem" type="email" required autocomplete="email"></label><label>Пароль<input id="apw" type="password" minlength="6" required autocomplete="current-password"></label><p class="err" id="aerr" role="alert"></p><button class="btn" type="submit">Войти</button><button class="btn ghost" type="button" id="areg">Создать аккаунт</button><button class="btn ghost" type="button" id="afor">Забыл пароль</button></form><button class="btn ghost" type="button" id="agst">Продолжить без аккаунта</button></div>';
+ var err=function(e){$('#aerr').textContent=AERR[e&&e.code]||('Не получилось: '+((e&&e.code)||(e&&e.message)||'неизвестная ошибка'));};
  var done=function(){location.reload();};
  var cred=function(){return [$('#aem').value.trim(),$('#apw').value];};
  $('#aform').addEventListener('submit',function(ev){ev.preventDefault();var c=cred();fbAuth.signInWithEmailAndPassword(c[0],c[1]).then(done).catch(err);});
