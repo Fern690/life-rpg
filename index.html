@@ -320,6 +320,24 @@ body{background-image:radial-gradient(620px 320px at 85% -60px,rgba(255,255,255,
 .sp-av.glow{box-shadow:0 0 calc(18px*var(--gl)) var(--ac),inset 0 0 calc(8px*var(--gl)) color-mix(in srgb,var(--ac) 40%,transparent)}
 .av-m{position:absolute;right:-20px;bottom:-20px;width:64px;height:64px;display:grid;place-items:center}
 .av-m .mi{width:64px;height:64px}
+.soc{position:fixed;inset:0;z-index:75;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:12px}
+.soc .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.soc h2{font-size:20px}
+.soc .row{display:flex;gap:8px;align-items:center}
+.soc .row input{flex:1;min-width:0}
+.soc .fr{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;margin-bottom:8px}
+.soc .fr b{display:block}
+.soc .msgs{flex:1;min-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.soc .bub{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--surface2);overflow-wrap:anywhere;white-space:pre-wrap;align-self:flex-start}
+.soc .bub.me{align-self:flex-end;background:#2b2d33}
+.soc .code{font-family:monospace;letter-spacing:2px;font-size:18px}
+.tile.st{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
+.tile.st .sm{flex:none;filter:drop-shadow(0 0 14px rgba(255,255,255,.25))}
+.tile.st .sm.off{opacity:.28;filter:grayscale(1)}
+.tile.st>div{display:flex;flex-direction:column;gap:2px}
+.adv{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center;justify-content:center}
+.adv video{width:100%;height:100%;object-fit:contain}
+.adv .x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:2}
 .logo{display:block;width:min(240px,64vw);height:auto;margin:0 auto;filter:drop-shadow(0 0 26px rgba(255,255,255,.22))}
 .logo.sm{width:104px}
 .etabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -425,7 +443,7 @@ function seedFoods(){
 }
 function defaults(name){
  return {v:1,name:name,created:today(),xp:0,stats:{STR:0,INT:0,DISC:0,END:0,SOC:0},quests:seedQuests(),counts:{},totalQuests:0,qDay:{},paid:{},daily:{},
-  routine:seedRoutine(),routineDone:{},routineDays:{},foods:seedFoods(),meals:{},mealPaid:{},
+  routine:seedRoutine(),routineDone:{},routineDays:{},foods:seedFoods(),meals:{},mealPaid:{},kcalGoal:0,water:{},waterGoal:2000,waterPaid:{},
   habits:['Читать','Учить английский','Заниматься спортом','Соблюдать режим сна','Работать над проектами'].map(function(n){return {id:uid(),name:n,created:today(),log:{}};}),
   goals:[],goalsDone:0,madeQuests:0,ach:{},xpByDay:{},active:{},log:[],reward:{last:'',n:0}};
 }
@@ -477,6 +495,7 @@ function subscribe(){
 /* ---------- email auth (Firebase) ---------- */
 var FBC={apiKey:'AIzaSyCqMdKm4ytplvZxZIvVcGb9upaKbTSI12g',authDomain:'life-rpg-f4a48.firebaseapp.com',projectId:'life-rpg-f4a48',appId:'1:281017731197:web:e58c614c15ea8af4528914'}; /* вставь сюда настройки своего проекта Firebase */
 var fbAuth=null,fbUser=null;
+var FEAT={friends:false}; /* поставь true, чтобы вернуть друзей и чат */
 var fbOn=function(){return !!(FBC.apiKey&&window.firebase);};
 var AERR={'auth/invalid-email':'Некорректная почта','auth/user-not-found':'Аккаунт не найден','auth/wrong-password':'Неверный пароль','auth/invalid-credential':'Неверная почта или пароль','auth/email-already-in-use':'Эта почта уже зарегистрирована','auth/weak-password':'Пароль слишком короткий (минимум 6 символов)','auth/too-many-requests':'Слишком много попыток, подожди немного','auth/network-request-failed':'Нет соединения с интернетом','auth/operation-not-allowed':'В Firebase не включён вход по почте (Authentication → Sign-in method → Email/Password)','auth/unauthorized-domain':'Домен сайта не добавлен в Authorized domains в Firebase','auth/invalid-api-key':'Неверный apiKey в index.html','auth/api-key-not-valid.-please-pass-a-valid-api-key.':'Неверный apiKey в index.html','auth/configuration-not-found':'В Firebase не включён раздел Authentication'};
 function showAuth(){
@@ -492,7 +511,79 @@ function showAuth(){
  $('#afor').addEventListener('click',function(){var m=$('#aem').value.trim();if(!m){$('#aerr').textContent='Сначала введи почту';return;}fbAuth.sendPasswordResetEmail(m).then(function(){$('#aerr').style.color='var(--fg)';$('#aerr').textContent='Письмо для сброса пароля отправлено';}).catch(err);});
  $('#agst').addEventListener('click',function(){try{localStorage.setItem('liferpg.guest','1');}catch(e){}done();});
 }
-function acctCard(){if(!fbOn())return '';return '<section class="card"><div class="sec-h"><h2>Аккаунт</h2></div>'+(fbUser?'<p class="muted" style="margin-bottom:12px">'+esc(fbUser.email||'')+'</p><button class="btn ghost" data-a="logout">Выйти</button>':'<p class="muted" style="margin-bottom:12px">Сейчас данные хранятся только на этом устройстве.</p><button class="btn" data-a="login">Войти или создать аккаунт</button>')+'</section>';}
+function adCard(){return '<section class="card"><div class="sec-h"><h2>О приложении</h2></div><p class="muted" style="margin-bottom:12px">Короткий ролик о том, что умеет LIFE RPG.</p><button class="btn ghost" data-a="adplay">▶ Смотреть ролик</button></section>';}
+function adClose(){var o=document.getElementById('adv');if(o){var v=o.querySelector('video');if(v)v.pause();o.remove();}}
+function acctCard(){if(!fbOn())return '';return '<section class="card"><div class="sec-h"><h2>Аккаунт</h2></div>'+(fbUser?'<p class="muted" style="margin-bottom:12px">'+esc(fbUser.email||'')+'</p>'+(FEAT.friends?'<div class="row" style="gap:8px;display:flex"><button class="btn" data-a="social">Друзья и чат</button><button class="btn ghost" data-a="logout">Выйти</button></div>':'<button class="btn ghost" data-a="logout">Выйти</button>')+'':'<p class="muted" style="margin-bottom:12px">Сейчас данные хранятся только на этом устройстве.</p><button class="btn" data-a="login">Войти или создать аккаунт</button>')+'</section>';}
+/* ---------- friends & chat (Firestore) ---------- */
+var soc={un:[],names:{}};
+function FS(){return firebase.firestore();}
+function myCode(){return fbUser.uid.slice(0,8).toLowerCase();}
+function pairId(a,b){return a<b?a+'_'+b:b+'_'+a;}
+function pubProfile(){return FS().doc('profiles/'+fbUser.uid).set({name:S.name||'Игрок',xp:S.xp,level:levelFor(S.xp),code:myCode(),ts:Date.now()},{merge:true});}
+function socStop(){soc.un.forEach(function(u){try{u();}catch(e){}});soc.un=[];}
+function socClose(){socStop();var o=document.getElementById('soc');if(o)o.remove();}
+function socErr(e){toast('Ошибка',(e&&e.code==='permission-denied')?'Нет доступа: опубликуй новые правила Firestore':'Не получилось, попробуй ещё раз');}
+function openSocial(){
+ if(!fbUser){toast('Нужен аккаунт','Войди по почте, чтобы добавлять друзей');return;}
+ socClose();
+ var o=document.createElement('div');o.id='soc';o.className='soc';document.body.appendChild(o);
+ pubProfile().catch(socErr);
+ socHome();
+}
+function socHome(){
+ var o=document.getElementById('soc'),me=fbUser.uid;socStop();
+ o.innerHTML='<div class="top"><h2>Друзья</h2><button class="btn ghost sm" data-s="close">Закрыть</button></div>'
+ +'<section class="card"><p class="muted" style="margin-bottom:8px">Твой код друга</p><div class="row"><span class="code" style="flex:1">'+myCode()+'</span><button class="btn ghost sm" data-s="copy">Копировать</button></div></section>'
+ +'<section class="card"><p class="muted" style="margin-bottom:8px">Добавить друга по коду</p><div class="row"><input id="scode" maxlength="8" placeholder="код друга" autocapitalize="off"><button class="btn sm" data-s="add">Добавить</button></div></section>'
+ +'<div id="sreq"></div><div id="sfr"><p class="muted">Загрузка…</p></div>';
+ soc.un.push(FS().collection('reqs').where('to','==',me).onSnapshot(function(sn){
+  var h='';sn.forEach(function(d){var r=d.data();if(r.status!=='pending')return;h+='<div class="fr" style="cursor:default"><div style="flex:1"><b>'+esc(r.fromName||'Игрок')+'</b><span class="muted">хочет добавить тебя</span></div><button class="btn sm" data-s="acc" data-id="'+esc(d.id)+'" data-from="'+esc(r.from)+'">Принять</button><button class="btn ghost sm" data-s="dec" data-id="'+esc(d.id)+'">Нет</button></div>';});
+  var q=$('#sreq');if(q)q.innerHTML=h?'<p class="muted" style="margin-bottom:8px">Запросы</p>'+h:'';
+ },socErr));
+ soc.un.push(FS().collection('friendships').where('users','array-contains',me).onSnapshot(function(sn){
+  var ids=[];sn.forEach(function(d){var u=d.data().users||[];ids.push([d.id,u[0]===me?u[1]:u[0]]);});
+  var f0=$('#sfr');if(!f0)return;
+  if(!ids.length){f0.innerHTML='<p class="muted">Друзей пока нет. Поделись кодом или добавь друга по его коду.</p>';return;}
+  Promise.all(ids.map(function(p){return FS().doc('profiles/'+p[1]).get().then(function(x){var d=x.exists?x.data():{};soc.names[p[1]]=d.name||'Игрок';return '<div class="fr" data-s="chat" data-pid="'+esc(p[0])+'" data-fid="'+esc(p[1])+'">'+medalImg(rankIdx(d.xp||0),36)+'<div style="flex:1"><b>'+esc(d.name||'Игрок')+'</b><span class="muted">Уровень '+(d.level||1)+'</span></div><span class="muted">Чат ›</span></div>';}).catch(function(){return '';});})).then(function(r){var f=$('#sfr');if(f)f.innerHTML='<p class="muted" style="margin-bottom:8px">Друзья</p>'+r.join('');});
+ },socErr));
+}
+function socChat(pid,fid){
+ var o=document.getElementById('soc'),me=fbUser.uid;socStop();
+ o.innerHTML='<div class="top"><button class="btn ghost sm" data-s="back">‹ Назад</button><h2 style="flex:1;text-align:center">'+esc(soc.names[fid]||'Чат')+'</h2><span style="width:70px"></span></div><div class="msgs" id="smsgs"></div><div class="row"><input id="stxt" maxlength="500" placeholder="Сообщение" autocomplete="off"><button class="btn sm" data-s="send" data-pid="'+esc(pid)+'">Отправить</button></div>';
+ soc.un.push(FS().collection('friendships/'+pid+'/msgs').orderBy('ts').limitToLast(100).onSnapshot(function(sn){
+  var h='';sn.forEach(function(d){var m=d.data();h+='<div class="bub'+(m.from===me?' me':'')+'">'+esc(m.text||'')+'</div>';});
+  var b=$('#smsgs');if(!b)return;b.innerHTML=h||'<p class="muted">Напиши первое сообщение</p>';b.scrollTop=b.scrollHeight;
+ },socErr));
+ $('#stxt').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();socSend(pid);}});
+}
+function socSend(pid){var t=$('#stxt'),v=(t.value||'').trim();if(!v)return;t.value='';FS().collection('friendships/'+pid+'/msgs').add({from:fbUser.uid,text:v.slice(0,500),ts:Date.now()}).catch(socErr);}
+function socAdd(){
+ var c=($('#scode').value||'').trim().toLowerCase(),me=fbUser.uid;if(!c)return;
+ if(c===myCode()){toast('Это твой код','Введи код друга');return;}
+ FS().collection('profiles').where('code','==',c).limit(1).get().then(function(sn){
+  if(sn.empty){toast('Не найден','Проверь код друга');return;}
+  var fid=sn.docs[0].id;
+  return FS().doc('friendships/'+pairId(me,fid)).get().then(function(f){
+   if(f.exists){toast('Уже друзья','');return;}
+   return FS().doc('reqs/'+me+'_'+fid).set({from:me,to:fid,fromName:S.name||'Игрок',status:'pending',ts:Date.now()}).then(function(){$('#scode').value='';toast('Запрос отправлен','Ждём подтверждения');});
+  });
+ }).catch(socErr);
+}
+function socAccept(id,from){
+ var me=fbUser.uid;
+ FS().doc('friendships/'+pairId(me,from)).set({users:[me,from],ts:Date.now()}).then(function(){return FS().doc('reqs/'+id).delete();}).catch(socErr);
+}
+document.addEventListener('click',function(e){
+ var t=e.target.closest&&e.target.closest('#soc [data-s]');if(!t)return;var a=t.dataset.s;
+ if(a==='close')socClose();
+ else if(a==='back')socHome();
+ else if(a==='copy'){try{navigator.clipboard.writeText(myCode());toast('Скопировано',myCode());}catch(x){}}
+ else if(a==='add')socAdd();
+ else if(a==='acc')socAccept(t.dataset.id,t.dataset.from);
+ else if(a==='dec')FS().doc('reqs/'+t.dataset.id).delete().catch(socErr);
+ else if(a==='chat')socChat(t.dataset.pid,t.dataset.fid);
+ else if(a==='send')socSend(t.dataset.pid);
+});
 async function boot(){
  var user=null,db=null;
  try{if(window.claude&&claude.use){user=await tmo(claude.use('user'),8000);db=await tmo(claude.use('db'),8000);}}catch(e){}
@@ -524,6 +615,11 @@ async function boot(){
 var lvl=function(){return levelFor(S.xp);};
 var xpOn=function(k){return S.xpByDay[k]||0;};
 function streak(){var k=today();if(!S.active[k])k=addDays(k,-1);var n=0;while(S.active[k]){n++;k=addDays(k,-1);}return n;}
+var SM=[10,50,100,200,300,400,500,600,700,800,900,1000,1500,2000,2500];
+function smTier(n){var m=0;SM.forEach(function(v){if(n>=v)m=v;});return m;}
+function smNext(n){for(var i=0;i<SM.length;i++)if(SM[i]>n)return SM[i];return 0;}
+function streakTile(){var n=streak(),t=smTier(n),nx=smNext(n),shown=t||SM[0];
+ return '<div class="tile st"><img class="sm'+(t?'':' off')+'" src="medals/s'+shown+'.png" width="84" height="84" alt="Медаль серии"><div><span class="k">Серия дней подряд</span><b class="v num" style="font-size:28px">'+n+'</b><span class="k">'+(nx?(t?'Медаль '+t+' дн. · ':'')+'до '+nx+' дн.: ещё '+(nx-n):'Все медали серии получены')+'</span></div></div>';}
 function hStreak(h){var k=today();if(!h.log[k])k=addDays(k,-1);var n=0;while(h.log[k]){n++;k=addDays(k,-1);}return n;}
 function hBest(h){var ks=Object.keys(h.log).sort(),best=0,cur=0,prev=null;ks.forEach(function(k){cur=(prev&&addDays(prev,1)===k)?cur+1:1;if(cur>best)best=cur;prev=k;});return best;}
 function weekXp(){var t=today(),s=0;for(var i=0;i<7;i++)s+=xpOn(addDays(t,-i));return s;}
@@ -675,7 +771,7 @@ function vHome(){
  return '<div class="stack">'+
  '<section class="hero card"><div class="av" aria-hidden="true">'+esc(S.name.charAt(0).toUpperCase())+'</div><div><div class="rank">'+rankFor(l)+'</div><h1>'+esc(S.name)+'</h1><div class="lv">LEVEL <b>'+l+'</b></div></div>'+
  '<div class="xpwrap"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="Опыт до следующего уровня"><i style="width:'+pct+'%"></i></div><div class="xpmeta num"><span>'+(S.xp-a)+' / '+(b-a)+' XP</span><span>Всего: '+S.xp+' XP · до уровня '+(l+1)+' ещё '+(b-S.xp)+'</span></div></div></section>'+
- '<div class="g4"><div class="tile"><span class="k">XP сегодня</span><b class="g num">+'+xpOn(t)+'</b></div><div class="tile"><span class="k">Заданий сегодня</span><b class="num">'+done+'</b></div><div class="tile"><span class="k">Серия дней</span><b class="v num">'+streak()+'</b></div><div class="tile"><span class="k">Заданий всего</span><b class="num">'+S.totalQuests+'</b></div></div>'+
+ '<div class="g4"><div class="tile"><span class="k">XP сегодня</span><b class="g num">+'+xpOn(t)+'</b></div><div class="tile"><span class="k">Заданий сегодня</span><b class="num">'+done+'</b></div>'+streakTile()+'<div class="tile"><span class="k">Заданий всего</span><b class="num">'+S.totalQuests+'</b></div></div>'+
  '<div class="g2"><section class="card"><div class="sec-h"><h2>Характеристики</h2></div><div class="split">'+radar()+'<div class="statrow">'+stats+'</div></div></section>'+
  '<div class="stack"><section class="card"><div class="sec-h"><h2>Ежедневная награда</h2></div>'+
   (claimed?'<p>Награда за сегодня получена. Серия наград: <b>'+S.reward.n+'</b> дн. Возвращайся завтра.</p>':'<p class="muted" style="margin-bottom:12px">'+(can?'Ты был активен сегодня. Забирай награду.':'Выполни любое действие сегодня, и награда откроется.')+' Серия поднимает размер награды.</p>')+
@@ -717,6 +813,27 @@ function vRoutine(){
 
 function dayMeals(k){return S.meals[k]||[];}
 function totals(k){var t={kcal:0,p:0,f:0,c:0};dayMeals(k).forEach(function(m){t.kcal+=m.kcal;t.p+=m.p;t.f+=m.f;t.c+=m.c;});return t;}
+function kgoalHtml(T){
+ var g=S.kcalGoal||0;
+ if(!g)return '<div class="row between" style="margin-bottom:14px"><span class="muted">Цель по калориям не задана</span><button class="chip" data-a="kgoal">Поставить цель</button></div>';
+ var pct=Math.min(100,T.kcal/g*100),left=Math.round(g-T.kcal),over=left<0;
+ return '<div style="margin-bottom:14px"><div class="row between" style="margin-bottom:8px"><b>Цель на день: '+g+' ккал</b><button class="chip" data-a="kgoal">Изменить</button></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+g+'" aria-valuenow="'+Math.round(T.kcal)+'" aria-label="Калории относительно цели"><i style="width:'+pct+'%'+(over?';background:var(--red)':'')+'"></i></div><div class="xpmeta"><span>'+Math.round(T.kcal)+' из '+g+' ккал</span><span>'+(over?'Перебор на '+(-left)+' ккал':'Осталось '+left+' ккал')+'</span></div></div>';
+}
+function waterOn(k){return (S.water&&S.water[k])||0;}
+function addWater(n){
+ S.water=S.water||{};var k=nutDate,g=S.waterGoal||2000,v=Math.max(0,Math.min(20000,Math.round((S.water[k]||0)+n)));
+ if(v)S.water[k]=v;else delete S.water[k];
+ if(k===today()&&v>=g){S.waterPaid=S.waterPaid||{};if(!S.waterPaid[k]){S.waterPaid[k]=true;gainXp(5,'Норма воды выполнена',{END:1});}}
+ commit();
+}
+function waterHtml(){
+ var w=waterOn(nutDate),g=S.waterGoal||2000,pct=Math.min(100,w/g*100),done=w>=g;
+ var btns=[200,300,500].map(function(ml){return '<button class="btn ghost sm" data-a="wadd" data-id="'+ml+'">+'+ml+' мл</button>';}).join('');
+ return '<section class="card"><div class="sec-h"><h2>Вода</h2><button class="chip" data-a="wgoal">Норма: '+g+' мл</button></div>'+
+ '<div class="g4" style="margin-bottom:14px"><div class="tile"><span class="k">Выпито</span><b class="g num">'+w+' мл</b></div><div class="tile"><span class="k">'+(done?'Норма':'Осталось')+'</span><b class="num">'+(done?'выполнена ✓':(g-w)+' мл')+'</b></div></div>'+
+ '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+g+'" aria-valuenow="'+w+'" aria-label="Выпито воды"><i style="width:'+pct+'%"></i></div><div class="xpmeta" style="margin-bottom:14px"><span>'+Math.round(pct)+'% от нормы</span><span>'+w+' / '+g+' мл</span></div>'+
+ '<div class="row" style="flex-wrap:wrap;gap:8px">'+btns+'<button class="btn ghost sm" data-a="wcustom">Свой объём</button><button class="btn ghost sm" data-a="wsub"'+(w?'':' disabled')+'>−200 мл</button></div></section>';
+}
 function vNutrition(){
  var T=totals(nutDate),ms=dayMeals(nutDate),isT=nutDate===today();
  var kp=T.p*4,kf=T.f*9,kc=T.c*4,ks=(kp+kf+kc)||1;
@@ -728,8 +845,8 @@ function vNutrition(){
  return '<div class="stack"><div class="sec-h"><div><h2>Питание</h2><p class="muted">Записывай еду, чтобы видеть картину дня. Регулярное питание тоже часть прокачки: пропускать приёмы пищи не нужно.</p></div></div>'+
  '<div class="row between"><div class="row"><button class="btn ghost sm" data-a="nprev">Назад</button><h3 style="min-width:150px;text-align:center">'+(isT?'Сегодня, ':'')+fmtDate(nutDate)+'</h3><button class="btn ghost sm" data-a="nnext"'+(isT?' disabled':'')+'>Вперёд</button></div>'+(isT?'':'<button class="chip" data-a="ntoday">К сегодняшнему дню</button>')+'</div>'+
  '<section class="card"><div class="g4" style="margin-bottom:14px"><div class="tile"><span class="k">Калории</span><b class="g num">'+Math.round(T.kcal)+'</b></div><div class="tile"><span class="k">Белки, г</span><b class="num">'+r1(T.p)+'</b></div><div class="tile"><span class="k">Жиры, г</span><b class="num">'+r1(T.f)+'</b></div><div class="tile"><span class="k">Углеводы, г</span><b class="num">'+r1(T.c)+'</b></div></div>'+
- '<div class="macro" role="img" aria-label="Доля белков, жиров и углеводов в калориях"><i style="width:'+kp/ks*100+'%;background:var(--neon)"></i><i style="width:'+kf/ks*100+'%;background:var(--amber)"></i><i style="width:'+kc/ks*100+'%;background:var(--violet)"></i></div><div class="xpmeta"><span>Белки '+Math.round(kp/ks*100)+'%</span><span>Жиры '+Math.round(kf/ks*100)+'%</span><span>Углеводы '+Math.round(kc/ks*100)+'%</span></div></section>'+
- '<div class="g2"><section class="card"><div class="sec-h"><h2>Добавить приём пищи</h2><button class="chip" data-a="fnew">Новый продукт</button></div>'+
+ kgoalHtml(T)+'<div class="macro" role="img" aria-label="Доля белков, жиров и углеводов в калориях"><i style="width:'+kp/ks*100+'%;background:var(--neon)"></i><i style="width:'+kf/ks*100+'%;background:var(--amber)"></i><i style="width:'+kc/ks*100+'%;background:var(--violet)"></i></div><div class="xpmeta"><span>Белки '+Math.round(kp/ks*100)+'%</span><span>Жиры '+Math.round(kf/ks*100)+'%</span><span>Углеводы '+Math.round(kc/ks*100)+'%</span></div></section>'+
+ waterHtml()+'<div class="g2"><section class="card"><div class="sec-h"><h2>Добавить приём пищи</h2><button class="chip" data-a="fnew">Новый продукт</button></div>'+
  (S.foods.length?'<form class="form" data-form="meal"><div class="frow"><label for="mFood">Продукт<select id="mFood" name="food">'+foodOpts+'</select></label><label for="mGrams">Вес, г<input id="mGrams" name="grams" type="number" min="1" max="5000" step="any" inputmode="decimal" placeholder="150" required></label></div><label for="mType">Приём пищи<select id="mType" name="type">'+types+'</select></label><p class="muted" id="mPrev">Укажи вес, и я посчитаю калории и БЖУ.</p><p class="err" id="mErr" hidden></p><button class="btn" type="submit">Добавить'+(isT?' (+5 XP за запись)':'')+'</button></form>':'<p class="muted">Сначала добавь хотя бы один продукт.</p>')+'</section>'+
  '<section class="card"><div class="sec-h"><h2>История дня</h2></div><div class="list">'+hist+'</div></section></div>'+
  (week?'<section class="card"><div class="sec-h"><h2>Последние дни</h2></div><div class="list">'+week+'</div></section>':'')+
@@ -889,7 +1006,7 @@ function editorHtml(){
 }
 
 function vProfile(){
- return '<div class="stack">'+(editing?editorHtml():'')+'<div id="spv">'+profileView()+'</div>'+acctCard()+
+ return '<div class="stack">'+(editing?editorHtml():'')+'<div id="spv">'+profileView()+'</div>'+adCard()+acctCard()+
  '<section class="card"><div class="sec-h"><h2>Данные</h2></div><p class="muted" style="margin-bottom:12px">'+(cloud?'Прогресс и оформление профиля сохраняются в облаке и привязаны к твоему аккаунту claude.ai. Открой страницу под этим аккаунтом на другом устройстве, и всё восстановится.':(storageOk?'Облако сейчас недоступно, прогресс хранится в браузере этого устройства.':'Браузер не даёт сохранять данные: прогресс пропадёт после закрытия страницы.'))+'</p><button class="btn danger" data-a="reset">Сбросить весь прогресс</button></section></div>';
 }
 function preview(){var el=$('#spv');if(el)el.innerHTML=profileView();}
@@ -973,6 +1090,9 @@ var A={
  'pedit':function(){if(editing){A.pcancel();return;}snap=JSON.stringify([prof(),S.name]);etab='bg';editing=true;render();},
  'logout':function(){if(fbAuth)fbAuth.signOut().then(function(){try{localStorage.removeItem('liferpg.guest');}catch(e){}location.reload();});},
  'login':function(){try{localStorage.removeItem('liferpg.guest');}catch(e){}location.reload();},
+ 'social':function(){if(FEAT.friends)openSocial();},
+ 'adplay':function(){adClose();var o=document.createElement('div');o.id='adv';o.className='adv';o.innerHTML='<button class="btn sm x" data-a="adclose">Закрыть</button><video src="media/ad.mp4" controls autoplay playsinline preload="auto"></video>';document.body.appendChild(o);},
+ 'adclose':function(){adClose();},
  'ptab':function(k){etab=k;render();},
  'psave':function(){editing=false;save();render();toast('Профиль сохранён','Оформление применено');},
  'pcancel':function(){if(snap){var o=JSON.parse(snap);S.profile=o[0];S.name=o[1];}editing=false;render();},
@@ -1005,6 +1125,11 @@ var A={
  'nnext':function(){if(nutDate<today())nutDate=addDays(nutDate,1);render();},
  'ntoday':function(){nutDate=today();render();},
  'njump':function(id){nutDate=id;render();},
+ 'kgoal':function(){openModal('Цель по калориям','<label for="kgV">Калорий в день<input id="kgV" name="v" type="number" min="0" max="10000" step="10" inputmode="numeric" placeholder="1250" value="'+(S.kcalGoal||'')+'"></label><p class="muted">Оставь поле пустым, чтобы убрать цель.</p>',function(fd,showErr){var v=Math.round(parseFloat(fd.get('v')));if(fd.get('v')!==''&&!(v>=0&&v<=10000)){showErr('Укажи число от 0 до 10000');return false;}S.kcalGoal=v>0?v:0;commit();return true;});},
+ 'wgoal':function(){openModal('Норма воды','<label for="wgV">Миллилитров в день<input id="wgV" name="v" type="number" min="500" max="10000" step="50" inputmode="numeric" placeholder="2000" value="'+(S.waterGoal||2000)+'" required></label>',function(fd,showErr){var v=Math.round(parseFloat(fd.get('v')));if(!(v>=500&&v<=10000)){showErr('Укажи от 500 до 10000 мл');return false;}S.waterGoal=v;commit();return true;});},
+ 'wadd':function(id){addWater(parseInt(id,10)||0);},
+ 'wsub':function(){addWater(-200);},
+ 'wcustom':function(){openModal('Сколько выпито','<label for="wcV">Объём, мл<input id="wcV" name="v" type="number" min="1" max="5000" step="1" inputmode="numeric" placeholder="350" required></label>',function(fd,showErr){var v=Math.round(parseFloat(fd.get('v')));if(!(v>0&&v<=5000)){showErr('Укажи от 1 до 5000 мл');return false;}addWater(v);return true;},'Добавить');},
  'mdel':function(id){S.meals[nutDate]=dayMeals(nutDate).filter(function(m){return m.id!==id;});commit();},
  'fnew':function(){openModal('Новый продукт',foodForm(),function(fd){S.foods.push(readFood(fd,{id:uid()}));commit();return true;},'Добавить');},
  'fedit':function(id){var f=S.foods.filter(function(x){return x.id===id;})[0];if(!f)return;openModal('Редактировать продукт',foodForm(f),function(fd){readFood(fd,f);commit();return true;});},
